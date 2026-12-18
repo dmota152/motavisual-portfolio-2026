@@ -1,93 +1,97 @@
 import { useEffect, useState } from 'react';
+import Mark from './Mark';
+import { site } from '../content/site';
 
-interface NavigationProps {
-  activeSection: string;
-}
+const sections = ['work', 'about', 'contact'] as const;
 
-export default function Navigation({ activeSection }: NavigationProps) {
-  const [isScrolled, setIsScrolled] = useState(false);
+export default function Navigation() {
+  const [active, setActive] = useState<(typeof sections)[number]>('work');
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
+    const onScroll = () => {
+      const marker = window.scrollY + 96;
+      let current: (typeof sections)[number] = 'work';
+      for (const id of sections) {
+        const element = document.getElementById(id);
+        if (element && element.offsetTop <= marker) current = id;
+      }
+      setActive(current);
     };
 
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const scrollToSection = (sectionId: string) => {
-    const element = document.getElementById(sectionId);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth > 860) setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+    };
+  }, []);
 
-  const navItems = [
-    { id: 'home', label: 'Home' },
-    { id: 'work', label: 'Work' },
-    { id: 'about', label: 'About' },
-    { id: 'contact', label: 'Contact' },
-  ];
+  const closeMenu = () => setMenuOpen(false);
 
   return (
-    <nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        isScrolled ? 'bg-black/90 backdrop-blur-sm py-4' : 'bg-transparent py-6'
-      }`}
-    >
-      <div className="max-w-7xl mx-auto px-6 flex justify-between items-center">
-        <button
-          onClick={() => scrollToSection('home')}
-          className="flex items-center gap-3 group"
-        >
-          <svg
-            width="32"
-            height="32"
-            viewBox="0 0 32 32"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className="transition-all duration-300 group-hover:scale-110"
+    <header className="site-header">
+      <div className="header-bar">
+        <a className="brand" href="#top" onClick={closeMenu}>
+          <Mark />
+          <span className="name">{site.lockup}</span>
+          <span className="sep" />
+          <span className="sub">{site.brand}</span>
+        </a>
+        <nav className="nav" aria-label="Primary">
+          <a className={`lnk${active === 'work' ? ' active' : ''}`} href="#work" onClick={closeMenu}>
+            {site.nav.work}
+          </a>
+          <a className={`lnk${active === 'about' ? ' active' : ''}`} href="#about" onClick={closeMenu}>
+            {site.nav.about}
+          </a>
+          <a className="btn-resume" href={site.resume.href} target="_blank" rel="noreferrer">
+            {site.resume.label} <span aria-hidden="true">↓</span>
+          </a>
+          <a
+            className={`lnk${active === 'contact' ? ' active' : ''}`}
+            href="#contact"
+            onClick={closeMenu}
           >
-            <path
-              d="M4 29V3L16 15L28 3V29"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="text-white group-hover:text-amber-500 transition-colors duration-300"
-            />
-            <path
-              d="M11 19L16 28L21 19"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="text-white group-hover:text-amber-500 transition-colors duration-300"
-            />
-          </svg>
-          <span className="text-xl font-light tracking-wider group-hover:text-amber-500 transition-colors duration-300">
-            MOTAVISUAL
-          </span>
-        </button>
-
-        <div className="flex gap-8">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => scrollToSection(item.id)}
-              className={`text-sm tracking-widest transition-all duration-300 relative ${
-                activeSection === item.id ? 'text-amber-500' : 'text-gray-400 hover:text-white'
-              }`}
-            >
-              {item.label}
-              {activeSection === item.id && (
-                <span className="absolute -bottom-1 left-0 right-0 h-px bg-amber-500" />
-              )}
-            </button>
-          ))}
-        </div>
+            {site.nav.contact}
+          </a>
+          <button
+            type="button"
+            className={`menu-btn${menuOpen ? ' open' : ''}`}
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <i />
+            <i />
+            <i />
+          </button>
+        </nav>
       </div>
-    </nav>
+      <div id="mobile-menu" className="mobile-menu" hidden={!menuOpen}>
+        <a className={active === 'work' ? 'active' : undefined} href="#work" onClick={closeMenu}>
+          {site.nav.work}
+        </a>
+        <a className={active === 'about' ? 'active' : undefined} href="#about" onClick={closeMenu}>
+          {site.nav.about}
+        </a>
+        <a href="#contact" onClick={closeMenu}>
+          {site.nav.contact}
+        </a>
+      </div>
+    </header>
   );
 }
